@@ -29,6 +29,8 @@ export function BillingClient({ products }: { products: Product[] }) {
   const [history, setHistory] = useState<{ transactions: Transaction[]; subscriptions: Subscription[] } | null>(null);
   const [promoCode, setPromoCode] = useState("");
   const [busyProductId, setBusyProductId] = useState<string | null>(null);
+  const [confirmingCancel, setConfirmingCancel] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -86,17 +88,88 @@ export function BillingClient({ products }: { products: Product[] }) {
     }
   }, [promoCode]);
 
+  const cancelRenewal = useCallback(async () => {
+    setError(null);
+    setCancelling(true);
+    try {
+      const res = await fetch("/api/billing/subscription/cancel", { method: "POST" });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(
+          body.error === "billing_not_configured" ? "Payments aren't set up yet — check back soon."
+          : body.error === "already_cancelling" ? "Renewal is already scheduled to stop."
+          : "Couldn't cancel your renewal right now. Please try again.",
+        );
+        return;
+      }
+      setConfirmingCancel(false);
+      setHistory((prev) =>
+        prev
+          ? {
+              ...prev,
+              subscriptions: prev.subscriptions.map((s) =>
+                s.id === body.subscriptionId ? { ...s, cancel_at_period_end: true } : s,
+              ),
+            }
+          : prev,
+      );
+    } catch {
+      setError("Network error — please try again.");
+    } finally {
+      setCancelling(false);
+    }
+  }, []);
+
   const activeSubscription = history?.subscriptions.find((s) => s.status === "active");
 
   return (
     <div className="space-y-8">
       {activeSubscription && (
         <section className="rounded-[var(--radius-card)] border border-[var(--color-line)] bg-[var(--color-raised)] px-5 py-4 shadow-[var(--shadow-card)]">
-          <p className="text-xs font-medium uppercase tracking-widest text-[var(--color-muted)]">Subscription</p>
-          <p className="mt-1 text-sm">
-            {activeSubscription.product_id} — {activeSubscription.cancel_at_period_end ? "cancels" : "renews"} on{" "}
-            {activeSubscription.current_period_end ? new Date(activeSubscription.current_period_end).toLocaleDateString() : "—"}
-          </p>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="text-xs font-medium uppercase tracking-widest text-[var(--color-muted)]">Subscription</p>
+              <p className="mt-1 text-sm">
+                {activeSubscription.product_id} — {activeSubscription.cancel_at_period_end ? "cancels" : "renews"} on{" "}
+                {activeSubscription.current_period_end ? new Date(activeSubscription.current_period_end).toLocaleDateString() : "—"}
+              </p>
+            </div>
+            {!activeSubscription.cancel_at_period_end && !confirmingCancel && (
+              <button
+                type="button"
+                onClick={() => setConfirmingCancel(true)}
+                className="self-start rounded-full border border-[var(--color-line-strong)] px-3.5 py-1.5 text-xs font-medium text-[var(--color-ink-soft)] transition hover:bg-[var(--color-sunken)] sm:self-center"
+              >
+                Cancel renewal
+              </button>
+            )}
+          </div>
+          {!activeSubscription.cancel_at_period_end && confirmingCancel && (
+            <div className="mt-3 rounded-xl bg-[var(--color-sunken)] p-3.5 text-xs leading-relaxed text-[var(--color-ink-soft)]">
+              <p>
+                Stop automatic renewal? Your existing interview credits stay in your balance and you won&rsquo;t be
+                charged again after this cycle ends.
+              </p>
+              <div className="mt-3 flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => void cancelRenewal()}
+                  disabled={cancelling}
+                  className="rounded-full bg-[var(--color-ink)] px-3.5 py-1.5 font-medium text-white disabled:opacity-50"
+                >
+                  {cancelling ? "Cancelling…" : "Confirm cancellation"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmingCancel(false)}
+                  disabled={cancelling}
+                  className="rounded-full px-3 py-1.5 font-medium text-[var(--color-muted)] hover:text-[var(--color-ink)]"
+                >
+                  Keep plan
+                </button>
+              </div>
+            </div>
+          )}
         </section>
       )}
 

@@ -35,6 +35,18 @@ export interface CreateSubscriptionResult {
   status: string;
 }
 
+export interface CancelSubscriptionInput {
+  providerSubscriptionId: string;
+  /** When true (default), stop future renewals while keeping the current cycle active. */
+  cancelAtCycleEnd?: boolean;
+}
+
+export interface CancelSubscriptionResult {
+  providerSubscriptionId: string;
+  status: string;
+  cancelAtPeriodEnd: boolean;
+}
+
 export interface WebhookVerification {
   valid: boolean;
 }
@@ -43,6 +55,7 @@ export interface PaymentProvider {
   readonly id: string;
   createOrder(input: CreateOrderInput): Promise<CreateOrderResult>;
   createSubscription(input: CreateSubscriptionInput): Promise<CreateSubscriptionResult>;
+  cancelSubscription(input: CancelSubscriptionInput): Promise<CancelSubscriptionResult>;
   /** `rawBody` MUST be the exact, unparsed request body text — signature verification hashes it byte-for-byte. */
   verifyWebhookSignature(rawBody: string, signature: string, secret: string): WebhookVerification;
 }

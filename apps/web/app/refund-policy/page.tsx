@@ -39,7 +39,6 @@ const IMPLEMENTED = {
 const PENDING_DECISIONS = [
   "The exact refund request window (how many days after purchase a request can be made).",
   "How a partial refund converts into a specific number of credits, when only some of a pack has been used.",
-  "Whether self-service subscription cancellation happens in-app or on request — the app currently shows renewal status but has no cancel button.",
 ];
 
 export default function RefundPolicyPage() {

@@ -1,5 +1,6 @@
 import { createHmac } from "node:crypto";
 import type {
+  CancelSubscriptionInput, CancelSubscriptionResult,
   CreateOrderInput, CreateOrderResult, CreateSubscriptionInput,
   CreateSubscriptionResult, PaymentProvider, WebhookVerification,
 } from "./types.js";
@@ -13,6 +14,7 @@ export class FakePaymentProvider implements PaymentProvider {
   readonly id = "fake";
   readonly ordersCreated: CreateOrderInput[] = [];
   readonly subscriptionsCreated: CreateSubscriptionInput[] = [];
+  readonly subscriptionsCancelled: CancelSubscriptionInput[] = [];
   private orderCounter = 0;
   private subscriptionCounter = 0;
 
@@ -24,6 +26,16 @@ export class FakePaymentProvider implements PaymentProvider {
   async createSubscription(input: CreateSubscriptionInput): Promise<CreateSubscriptionResult> {
     this.subscriptionsCreated.push(input);
     return { providerSubscriptionId: `sub_fake_${++this.subscriptionCounter}`, status: "created" };
+  }
+
+  async cancelSubscription(input: CancelSubscriptionInput): Promise<CancelSubscriptionResult> {
+    this.subscriptionsCancelled.push(input);
+    const cancelAtPeriodEnd = input.cancelAtCycleEnd ?? true;
+    return {
+      providerSubscriptionId: input.providerSubscriptionId,
+      status: cancelAtPeriodEnd ? "active" : "cancelled",
+      cancelAtPeriodEnd,
+    };
   }
 
   verifyWebhookSignature(rawBody: string, signature: string, secret: string): WebhookVerification {

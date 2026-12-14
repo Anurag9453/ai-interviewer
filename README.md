@@ -85,9 +85,15 @@ underneath a live interview.
 ## Milestones
 
 * [x] **M0** monorepo, schema + RLS, auth, both apps build and probe green
-* [ ] **M1** Salesforce topics + rubric anchors, plan generator + validator
-* [ ] **M2** bare voice loop — *go/no-go: does it feel like a real interview?*
-* [ ] **M3** state machine: signals, probes, silence ladder, persistence
-* [ ] **M4** report generation and UI
-* [ ] **M5** interview screen polish, mic pre-flight, history
-* [ ] **M6** failure handling, cost caps
+* [x] **M1** Salesforce topics + rubric anchors, plan generator + validator
+* [x] **M2** bare voice loop (LiveKit + Deepgram STT + Cartesia TTS + Silero VAD + Claude)
+* [x] **M3** adaptive state machine: signals, probes, silence ladder, Postgres persistence
+* [x] **M4** auth, credits, report computation & UI
+* [x] **M5** interview screen polish, mic pre-flight, history & progress trends
+* [x] **M6** production wiring, failure handling, cost & usage metering
+* [x] **M7** custom-material interviews (PDF / DOCX / TXT upload → analysis → plan generation)
+* [x] **M8** Razorpay billing, subscriptions, self-service cancellation, promo codes, admin overview
+* [x] **M10** resume-based interviews (with optional target job description)
+* [x] **M11** cached token metering & live evaluation moved to Haiku for cost control
+* [ ] **Production launch** live env wiring, Razorpay webhook verification, legal placeholders finalised
+* [ ] **Post-beta backlog** interrupted interview recovery, additional question banks (Business / Academic), conversation prefix prompt caching

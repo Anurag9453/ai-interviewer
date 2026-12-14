@@ -19,6 +19,8 @@ const APP_DIR = join(import.meta.dirname, "..", "app");
 const PAGES = {
   about: join(APP_DIR, "about", "page.tsx"),
   refund: join(APP_DIR, "refund-policy", "page.tsx"),
+  privacy: join(APP_DIR, "privacy", "page.tsx"),
+  terms: join(APP_DIR, "terms", "page.tsx"),
 } as const;
 
 function source(path: string): string {
@@ -36,8 +38,12 @@ test("both pages are publicly reachable while signed out", () => {
   // The real predicate the middleware uses — not a copy of the list.
   assert.equal(isPublicPath("/about"), true);
   assert.equal(isPublicPath("/refund-policy"), true);
+  assert.equal(isPublicPath("/privacy"), true);
+  assert.equal(isPublicPath("/terms"), true);
   assert.ok(PUBLIC_PATHS.includes("/about"));
   assert.ok(PUBLIC_PATHS.includes("/refund-policy"));
+  assert.ok(PUBLIC_PATHS.includes("/privacy"));
+  assert.ok(PUBLIC_PATHS.includes("/terms"));
 });
 
 test("adding the new public pages did not accidentally open a protected route", () => {
@@ -69,8 +75,8 @@ test("footer links point at the real routes, and every one is publicly reachable
   }
 });
 
-test("the footer is rendered on all three public pages", () => {
-  for (const path of [join(APP_DIR, "page.tsx"), PAGES.about, PAGES.refund]) {
+test("the footer is rendered on all public pages", () => {
+  for (const path of [join(APP_DIR, "page.tsx"), PAGES.about, PAGES.refund, PAGES.privacy, PAGES.terms]) {
     assert.match(source(path), /<PublicFooter \/>/, `${path} should render the shared public footer`);
   }
 });

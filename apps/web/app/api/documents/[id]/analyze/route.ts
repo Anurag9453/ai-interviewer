@@ -1,9 +1,14 @@
 import { NextResponse } from "next/server";
+import { z } from "zod";
 import {
   analyzeDocument, analyzeResume, DocumentBlueprintSchema, ResumeProfileSchema, createProvider,
 } from "@ai/core";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
+
+const AnalyzeBodySchema = z.object({
+  jobDescription: z.string().trim().max(6_000).optional(),
+});
 
 /**
  * Vercel's default serverless timeout is far shorter than a "thorough" Claude
@@ -21,7 +26,7 @@ const RETRYABLE_FROM = new Set(["extracted", "analysis_failed"]);
  * keeps this feature from generating a full question pool for a document
  * nobody has confirmed is even the right one.
  */
-export async function POST(_request: Request, { params }: { params: Promise<{ id: string }> }) {
+export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   // Fail fast on missing provider config, matching the LiveKit and Razorpay
   // routes: a clear 503 naming only the variable, rather than letting the
   // Anthropic SDK throw "Could not resolve authentication method…" deep in
@@ -53,6 +58,13 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
     return NextResponse.json({ error: "no_extracted_text" }, { status: 409 });
   }
 
+  const rawBody = await request.json().catch(() => ({}));
+  const parsedBody = AnalyzeBodySchema.safeParse(rawBody && typeof rawBody === "object" ? rawBody : {});
+  if (!parsedBody.success) {
+    return NextResponse.json({ error: "invalid_body" }, { status: 400 });
+  }
+  const jobDescription = parsedBody.data.jobDescription || undefined;
+
   const service = createServiceClient();
   const isResume = doc.document_type === "resume";
   try {
@@ -66,6 +78,7 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
     if (isResume) {
       const { profile, usage } = await analyzeResume(provider, {
         text: doc.extracted_text, filename: doc.filename,
+        ...(jobDescription ? { jobDescription } : {}),
       });
       const validated = ResumeProfileSchema.parse(profile);
 

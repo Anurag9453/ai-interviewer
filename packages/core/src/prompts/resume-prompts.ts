@@ -13,9 +13,28 @@ export interface ResumeAnalysisPromptInput {
   /** Already extracted, normalized and length-capped — see document-extraction.ts. */
   text: string;
   filename: string;
+  /** Optional target role / job description pasted by the candidate. */
+  jobDescription?: string;
 }
 
+const MAX_JD_CHARS = 6_000;
+
 export function buildResumeAnalysisPrompt(input: ResumeAnalysisPromptInput): string {
+  const jd = input.jobDescription?.trim().slice(0, MAX_JD_CHARS);
+  const jdSection = jd
+    ? `
+
+## TARGET JOB DESCRIPTION
+The candidate wants this mock interview tailored to the following target role.
+Use it to prioritise which projects, claims, and skills matter most in
+\`followUpAreas\`, to flag relevant gaps or unsubstantiated overlap in
+\`thinAreas\`, and to calibrate \`suggestedDifficulty\`.
+Never invent resume experience from the job description — every role, project,
+skill, and claim must still come strictly from the resume above.
+
+${jd}`
+    : "";
+
   return `You are reading a candidate's resume so that a mock interview can be built
 around their actual experience. You are not writing interview questions yet —
 only extracting a structured, faithful picture of what this resume claims.
@@ -24,7 +43,7 @@ only extracting a structured, faithful picture of what this resume claims.
 filename: ${input.filename}
 
 ## TEXT
-${input.text}
+${input.text}${jdSection}
 
 ## TASK
 Extract:

@@ -73,6 +73,7 @@ export function ResumeInterviewFlow({ remaining }: { remaining: number }) {
   const [emphasis, setEmphasis] = useState<string>("mixed");
   const [difficulty, setDifficulty] = useState<string | null>(null);
   const [durationS, setDurationS] = useState<number>(900);
+  const [jobDescription, setJobDescription] = useState<string>("");
 
   const reset = useCallback(() => {
     setStage("idle");
@@ -121,7 +122,12 @@ export function ResumeInterviewFlow({ remaining }: { remaining: number }) {
       setDocumentId(uploaded.documentId);
 
       setStage("analyzing");
-      const analyzed = await fetch(`/api/documents/${uploaded.documentId}/analyze`, { method: "POST" });
+      const trimmedJd = jobDescription.trim();
+      const analyzed = await fetch(`/api/documents/${uploaded.documentId}/analyze`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(trimmedJd ? { jobDescription: trimmedJd } : {}),
+      });
       const analysis = await analyzed.json();
       if (!analyzed.ok) {
         setError("We couldn't analyse that resume. Please try again.");
@@ -135,7 +141,7 @@ export function ResumeInterviewFlow({ remaining }: { remaining: number }) {
       setError("Network error — please try again.");
       setStage("idle");
     }
-  }, []);
+  }, [jobDescription]);
 
   async function startInterview() {
     if (!documentId || !difficulty) return;
@@ -215,6 +221,24 @@ export function ResumeInterviewFlow({ remaining }: { remaining: number }) {
                          file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-white"
             />
             {error && <p role="alert" className="mt-3 text-sm text-[var(--color-critical)]">{error}</p>}
+
+            <div className="mt-5 border-t border-[var(--color-line)] pt-4">
+              <label htmlFor="target-jd" className="block text-sm font-medium">
+                Target job description <span className="font-normal text-[var(--color-muted)]">(optional)</span>
+              </label>
+              <p className="mt-1 text-xs text-[var(--color-muted)]">
+                Paste the role you&rsquo;re preparing for before uploading your PDF to focus follow-ups on the most relevant parts of your resume.
+              </p>
+              <textarea
+                id="target-jd"
+                rows={4}
+                maxLength={6000}
+                value={jobDescription}
+                onChange={(e) => setJobDescription(e.target.value)}
+                placeholder="Paste role responsibilities or requirements here…"
+                className="mt-2 block w-full rounded-[var(--radius-control)] border border-[var(--color-line-strong)] bg-[var(--color-raised)] px-3.5 py-2.5 text-sm placeholder:text-[var(--color-muted)]/70"
+              />
+            </div>
           </Card>
 
           <p className="text-xs leading-relaxed text-[var(--color-muted)]">

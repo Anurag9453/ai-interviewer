@@ -74,6 +74,24 @@ test("the resume prompt forbids personal identifying information explicitly", ()
   assert.match(prompt, /PRIVACY/);
   assert.match(prompt, /Do NOT output the candidate's name/);
   assert.match(prompt, /phone number/);
+  assert.ok(!prompt.includes("TARGET JOB DESCRIPTION"));
+});
+
+test("the resume prompt includes TARGET JOB DESCRIPTION only when provided", () => {
+  const withJd = buildResumeAnalysisPrompt({
+    text: "resume body",
+    filename: "cv.pdf",
+    jobDescription: "Senior Distributed Systems Engineer — Kafka & Go",
+  });
+  assert.ok(withJd.includes("TARGET JOB DESCRIPTION"));
+  assert.ok(withJd.includes("Senior Distributed Systems Engineer — Kafka & Go"));
+
+  const blankJd = buildResumeAnalysisPrompt({
+    text: "resume body",
+    filename: "cv.pdf",
+    jobDescription: "   ",
+  });
+  assert.ok(!blankJd.includes("TARGET JOB DESCRIPTION"));
 });
 
 test("a resume-derived blueprint runs through the EXISTING document plan generator unchanged", async () => {

@@ -3,6 +3,7 @@
 import { headers } from "next/headers";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { resolveSiteOrigin } from "@/lib/site-origin";
 
 const EmailSchema = z.string().trim().toLowerCase().email().max(254);
 
@@ -17,7 +18,7 @@ export async function sendMagicLink(
     return { status: "error", message: "Enter a valid email address." };
   }
 
-  const origin = (await headers()).get("origin") ?? "http://localhost:3000";
+  const origin = resolveSiteOrigin((await headers()).get("origin"));
   const supabase = await createClient();
 
   const { error } = await supabase.auth.signInWithOtp({

@@ -7,7 +7,7 @@ import { NextResponse, type NextRequest } from "next/server";
  * them here would silently bounce both to /login, which is exactly the kind
  * of thing that isn't noticed until someone links to the refund policy.
  */
-const PUBLIC_PATHS = ["/", "/login", "/auth", "/about", "/refund-policy"];
+const PUBLIC_PATHS = ["/", "/login", "/auth", "/about", "/refund-policy", "/privacy", "/terms"];
 
 // Manual/E2E verification only — off by default, never set in a real
 // deployment. Lets /interview render against the client-side mock session

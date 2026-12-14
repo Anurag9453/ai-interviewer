@@ -15,6 +15,7 @@
  */
 import Razorpay from "razorpay";
 import type {
+  CancelSubscriptionInput, CancelSubscriptionResult,
   CreateOrderInput, CreateOrderResult, CreateSubscriptionInput,
   CreateSubscriptionResult, PaymentProvider, WebhookVerification,
 } from "./types.js";
@@ -62,6 +63,19 @@ export class RazorpayProvider implements PaymentProvider {
       notes: input.notes,
     });
     return { providerSubscriptionId: sub.id, status: sub.status };
+  }
+
+  async cancelSubscription(input: CancelSubscriptionInput): Promise<CancelSubscriptionResult> {
+    const cancelAtCycleEnd = input.cancelAtCycleEnd ?? true;
+    const sub = await this.client.subscriptions.cancel(
+      input.providerSubscriptionId,
+      cancelAtCycleEnd ? 1 : 0,
+    );
+    return {
+      providerSubscriptionId: sub.id,
+      status: sub.status,
+      cancelAtPeriodEnd: cancelAtCycleEnd,
+    };
   }
 
   verifyWebhookSignature(rawBody: string, signature: string, secret: string): WebhookVerification {

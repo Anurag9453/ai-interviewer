@@ -10,6 +10,8 @@ import { BrandWordmark } from "@/components/BrandMark";
  */
 export const PUBLIC_FOOTER_LINKS = [
   { href: "/about", label: "About" },
+  { href: "/privacy", label: "Privacy" },
+  { href: "/terms", label: "Terms" },
   { href: "/refund-policy", label: "Refund policy" },
   { href: "/login", label: "Sign in" },
 ] as const;
